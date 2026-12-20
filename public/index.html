@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Bønnetider Kristiansand</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1a2b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#e9eef4;--sf:#fff;--ink:#10243a;--mute:#5b7088;--gold:#8a5d00;--line:#d3dde8;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1a2b;--sf:#14263d;--ink:#eaf0f7;--mute:#8ea3b8;--gold:#e0b85a;--line:#22384f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+button,select{font:inherit;color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h1{font:600 15px system-ui;margin:0;color:var(--mute)}
+.nav button{background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;cursor:pointer}
+.nav button:focus-visible,.chk:focus-visible,.pri:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hero{padding:26px 0 18px}
+.hero .nm{font:600 52px/1 var(--serif);color:var(--gold)}
+.hero .tm{font:400 22px var(--serif);margin-top:6px}
+.hero .cd{color:var(--mute);margin-top:4px;font-variant-numeric:tabular-nums}
+.arc{position:relative;height:46px;margin:6px 0 22px}
+.arc:before{content:"";position:absolute;left:0;right:0;top:14px;height:2px;background:var(--line)}
+.tick{position:absolute;top:8px;width:2px;height:14px;background:var(--mute);transform:translateX(-1px)}
+.tick span{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--mute)}
+.now{position:absolute;top:8px;width:14px;height:14px;border-radius:50%;background:var(--gold);transform:translateX(-7px);box-shadow:0 0 0 4px var(--bg)}
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row .n{font:600 19px var(--serif)}
+.row .t{font:19px var(--serif);font-variant-numeric:tabular-nums}
+.row.cur .n,.row.cur .t{color:var(--gold)}
+.row.minor{grid-template-columns:34px 1fr auto;color:var(--mute);font-size:14px}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--mute);background:none;cursor:pointer;padding:0}
+.chk.on{background:var(--gold);border-color:var(--gold)}
+.chk.on:after{content:"✓";color:var(--bg);font-weight:700}
+.sum{margin:14px 0 0;color:var(--mute);font-size:14px}
+details{border-top:1px solid var(--line);margin-top:22px;padding-top:6px}
+summary{cursor:pointer;padding:10px 0;font-weight:600}
+.set{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+select{padding:7px;border-radius:8px;background:var(--sf);border:1px solid var(--line)}
+.pri{width:100%;padding:13px;border:0;border-radius:10px;background:var(--gold);color:var(--bg);font-weight:700;cursor:pointer;margin-top:6px}
+.pri.ghost{background:none;border:1px solid var(--gold);color:var(--gold)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.pill{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:none;cursor:pointer}
+.pill.on{background:var(--sf);border-color:var(--gold);color:var(--gold);font-weight:600}
+.msg{font-size:14px;color:var(--mute);margin:8px 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;min-width:400px}
+td,th{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+tr.td td{color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1 id="dt"></h1><div class="nav"><button id="pv" aria-label="Forrige dag">‹</button> <button id="nx" aria-label="Neste dag">›</button></div></div>
+<section class="hero"><div class="nm" id="nn">–</div><div class="tm" id="nt"></div><div class="cd" id="nc"></div></section>
+<div class="arc" id="arc"></div>
+<div class="list" id="list"></div>
+<p class="sum" id="sum"></p>
+
+<details open><summary>Varsler</summary>
+<div class="msg" id="st"></div>
+<div class="set"><span>Varsle meg</span><select id="lead"><option value="0">Når bønnen starter</option><option value="10">10 min før</option><option value="20">20 min før</option><option value="30">30 min før</option></select></div>
+<div class="msg">Bønner du vil varsles om:</div><div class="pills" id="pills"></div>
+<button class="pri" id="en">Slå på varsler</button>
+<button class="pri ghost" id="ts" hidden>Send testvarsel</button>
+<button class="pri ghost" id="off" hidden>Slå av varsler</button>
+<div class="msg" id="ios" hidden>På iPhone: trykk Del, velg «Legg til på Hjem-skjerm», og åpne appen derfra før du slår på varsler.</div>
+</details>
+
+<details><summary>Hele måneden</summary><div class="wrap"><table id="tbl"></table></div></details>
+</main>
+<script>
+const P=[["fajr","Fajr"],["duhr","Duhr"],["asr","Asr"],["mag","Maghrib"],["isha","Isha"]];
+const HM=["","Muharram","Safar","Rabi al-awwal","Rabi al-thani","Jumada al-awwal","Jumada al-thani","Rajab","Shaban","Ramadan","Shawwal","Dhu al-Qadah","Dhu al-Hijjah"];
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const at=(i,t)=>{const[y,m,d]=i.split("-").map(Number),[h,mi]=t.split(":").map(Number);return new Date(y,m-1,d,h,mi)};
+const ls=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let T=[],off=0,S=ls("s",{lead:0,on:{fajr:1,duhr:1,asr:1,mag:1,isha:1}}),DONE=ls("done",{}),EV=[],sub=null;
+
+function render(){
+  const now=new Date(),vd=new Date(now.getFullYear(),now.getMonth(),now.getDate()+off),vi=iso(vd),ti=iso(now),row=T.find(r=>r.d===vi);
+  let h=vd.toLocaleDateString("nb-NO",{weekday:"long",day:"numeric",month:"long"});
+  if(row){const[d,m]=row.h.split("-");h+=" · "+d+". "+HM[+m]}
+  $("dt").textContent=h;
+  const nx=EV.find(e=>e.t>now);
+  if(nx){const ms=nx.t-now,H=Math.floor(ms/36e5),M=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
+    $("nn").textContent=nx.n;$("nt").textContent=pad(nx.t.getHours())+":"+pad(nx.t.getMinutes())+(nx.d!==ti?" i morgen":"");
+    $("nc").textContent="om "+(H?H+" t ":"")+pad(M)+" min "+pad(s)+" s"}
+  else{$("nn").textContent="Ingen flere tider";$("nt").textContent="";$("nc").textContent="Legg inn neste måned og publiser på nytt"}
+  if(!row){$("list").innerHTML='<p class="msg">Ingen bønnetider for denne datoen.</p>';$("arc").innerHTML="";$("sum").textContent="";return}
+  let cur=null;if(vi===ti)P.forEach(([k])=>{if(at(vi,row[k])<=now)cur=k});
+  const dn=DONE[vi]||{};
+  const line=([k,n])=>`<div class="row${k===cur?" cur":""}"><span class="n"></span><span><span class="n">${n}</span></span><span style="display:flex;gap:12px;align-items:center"><span class="t">${row[k]}</span><button class="chk${dn[k]?" on":""}" data-k="${k}" aria-label="Merk ${n} som bedt"></button></span></div>`;
+  let l=line(P[0]);
+  l+=`<div class="row minor"><span></span><span>Fajr slutt</span><span>${row.sun}</span></div>`+P.slice(1).map(line).join("");
+  $("list").innerHTML=l.replace(/<span class="n"><\/span>/g,"<span></span>");
+  const c=P.filter(([k])=>dn[k]).length;$("sum").textContent=c+" av 5 bønner bedt"+(vi!==ti?" denne dagen":" i dag");
+  const lo=5*60,sp=14*60,pc=m=>Math.max(0,Math.min(100,(m-lo)/sp*100));
+  $("arc").innerHTML=P.map(([k,n])=>{const[a,b]=row[k].split(":");return`<div class="tick" style="left:${pc(+a*60+ +b)}%"><span>${n[0]}</span></div>`}).join("")+(vi===ti?`<div class="now" style="left:${pc(now.getHours()*60+now.getMinutes())}%"></div>`:"");
+}
+$("list").onclick=e=>{const b=e.target.closest(".chk");if(!b)return;const vi=iso(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+off));DONE[vi]=DONE[vi]||{};DONE[vi][b.dataset.k]=DONE[vi][b.dataset.k]?0:1;sv("done",DONE);render()};
+$("pv").onclick=()=>{off--;render()};$("nx").onclick=()=>{off++;render()};
+
+function pills(){$("pills").innerHTML=P.map(([k,n])=>`<button class="pill${S.on[k]?" on":""}" data-k="${k}">${n}</button>`).join("")}
+$("pills").onclick=e=>{const b=e.target.closest(".pill");if(!b)return;S.on[b.dataset.k]=S.on[b.dataset.k]?0:1;sv("s",S);pills();push()};
+$("lead").value=S.lead;$("lead").onchange=e=>{S.lead=+e.target.value;sv("s",S);push()};
+
+const post=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+const push=async()=>{if(sub)try{await post("/api/subscribe",{sub:sub.toJSON(),lead:S.lead,on:S.on})}catch(e){}};
+function ui(){
+  const ok="serviceWorker"in navigator&&"PushManager"in window,ios=/iphone|ipad/i.test(navigator.userAgent)&&!matchMedia("(display-mode: standalone)").matches;
+  $("ios").hidden=!ios;
+  if(!ok){$("st").textContent=ios?"":"Denne nettleseren støtter ikke pushvarsler.";$("en").hidden=true;return}
+  $("en").hidden=!!sub;$("ts").hidden=$("off").hidden=!sub;
+  $("st").textContent=sub?"Varsler er på. Du får dem også når appen er lukket.":(window.Notification&&Notification.permission==="denied"?"Varsler er blokkert. Tillat dem i nettleserens innstillinger.":"")
+}
+$("en").onclick=async()=>{
+  try{
+    if(await Notification.requestPermission()!=="granted")return ui();
+    const reg=await navigator.serviceWorker.ready,k=(await (await fetch("/api/key")).json()).key;
+    if(!k){$("st").textContent="Serveren mangler VAPID-nøkler.";return}
+    const u=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u});
+    await push();ui()
+  }catch(e){$("st").textContent="Kunne ikke slå på varsler: "+e.message}
+};
+$("ts").onclick=async()=>{const r=await post("/api/test",{sub:sub.toJSON()});if(!r.ok)$("st").textContent="Testvarselet feilet. Slå av og på varsler igjen."};
+$("off").onclick=async()=>{await post("/api/unsubscribe",{endpoint:sub.endpoint});await sub.unsubscribe();sub=null;ui()};
+
+(async()=>{
+  T=await (await fetch("/times.json")).json();
+  EV=T.flatMap(r=>P.map(([k,n])=>({k,n,d:r.d,t:at(r.d,r[k])}))).sort((a,b)=>a.t-b.t);
+  const ti=iso(new Date());
+  $("tbl").innerHTML="<tr><th>Dato</th><th>Fajr</th><th>Slutt</th><th>Duhr</th><th>Asr</th><th>Maghrib</th><th>Isha</th></tr>"+T.map(r=>`<tr${r.d===ti?' class="td"':""}><td>${+r.d.slice(8)}.</td><td>${r.fajr}</td><td>${r.sun}</td><td>${r.duhr}</td><td>${r.asr}</td><td>${r.mag}</td><td>${r.isha}</td></tr>`).join("");
+  pills();render();setInterval(render,1000);
+  if("serviceWorker"in navigator){try{const reg=await navigator.serviceWorker.register("/sw.js");sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription()}catch(e){}}
+  ui();
+})();
+</script>
+</body>
+</html>
